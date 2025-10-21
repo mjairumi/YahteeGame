@@ -5,13 +5,17 @@ from typing import Union, List
 from utilities.logic import randomNums
 import uvicorn
 import mysql.connector
+import os
+from dotenv import load_dotenv
 
+# Load environment variables from .env file
+load_dotenv()
 
 db_config = {
-    "host": "127.0.0.1",
-    "user": "yah",
-    "password": "yahtzee@123",
-    "database": "yahtzee",
+    "host": os.getenv("DB_HOST", "127.0.0.1"),
+    "user": os.getenv("DB_USER", "yah"),
+    "password": os.getenv("DB_PASSWORD", "yahtzee@123"),
+    "database": os.getenv("DB_NAME", "yahtzee"),
 }
 
 
@@ -65,25 +69,20 @@ def get_leaderboard():
 
 @app.post("/saveUser")
 def saveNewUser(user:User):
-    query = "INSERT INTO user_info (username, score) VALUES (%s, %s);"
     try:
         conn = mysql.connector.connect(**db_config)
         cursor = conn.cursor()
 
         # Insert data into the MySQL table
-        insert_query = "INSERT INTO datatable (name, email) VALUES (%s, %s)"
-        cursor.execute(query, (user.username, user.score) )
+        query = "INSERT INTO user_info (username, score) VALUES (%s, %s);"
+        cursor.execute(query, (user.username, user.score))
         conn.commit()
 
         conn.close()
-        return 
+        return {"message": "Score saved successfully", "username": user.username, "score": user.score}
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-    
-@app.get("/pick")
-def picks():
-    pass
 
 @app.get("/rolls")
 def rollsDice(n:Union[None, int] = None):

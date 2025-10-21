@@ -5,9 +5,10 @@ import {
   checkGameCompletion,
   sumOfAll,
 } from "../utilities/GameLogic";
-const YahtzeeGame = () => {
-  const [nums, setNums] = useState([0, 0, 0, 0, 0]);
+const YahtzeeGame = ({ username, onGameComplete }) => {
+  const [nums, setNums] = useState([]);
   const [isFrozen, setFrozen] = useState([false, false, false, false, false]);
+  const [hasRolled, setHasRolled] = useState(false);
   const handleButtonClick = (e) => {
     const newFrozen = [...isFrozen];
     newFrozen[e] = !newFrozen[e];
@@ -64,11 +65,60 @@ const YahtzeeGame = () => {
       const newRolls = rolls - 1;
       setRolls(newRolls);
       generateRandom();
+      setHasRolled(true);
     } else {
       return;
     }
   };
-  const handleGameCompletion = () => {};
+  const handleGameCompletion = (finalScore) => {
+    if (onGameComplete) {
+      onGameComplete(finalScore);
+    }
+  };
+
+  const handleReset = () => {
+    if (window.confirm("Are you sure you want to reset the game? All progress will be lost.")) {
+      setNums([]);
+      setFrozen([false, false, false, false, false]);
+      setHasRolled(false);
+      setIsGameCompleted(false);
+      setValidPick(true);
+      setRolls(3);
+      setScore({
+        Ones: 0,
+        Twos: 0,
+        Threes: 0,
+        Fours: 0,
+        Fives: 0,
+        Sixes: 0,
+        "Three of a Kind": 0,
+        "Four of a Kind": 0,
+        "Full House": 0,
+        "Small Straight": 0,
+        "Large Straight": 0,
+        Yahtzee: 0,
+        Chances: 0,
+        "Current Score": 0,
+      });
+      setCheck({
+        Ones: false,
+        Twos: false,
+        Threes: false,
+        Fours: false,
+        Fives: false,
+        Sixes: false,
+        "Three of a Kind": false,
+        "Four of a Kind": false,
+        "Full House": false,
+        "Small Straight": false,
+        "Large Straight": false,
+        Yahtzee: false,
+        Chances: false,
+        "Current Score": false,
+      });
+    }
+  };
+
   const handlePick = (e) => {
     if (validPick) {
       const newCheck = { ...check };
@@ -76,17 +126,18 @@ const YahtzeeGame = () => {
       const newScore = { ...score };
       newScore[e] = gameLogic(e, nums);
       newScore["Current Score"] = sumOfAll(newScore);
-      const newisGameCompleted = checkGameCompletion(check);
+      const newisGameCompleted = checkGameCompletion(newCheck);
       const newFrozen = [false, false, false, false, false];
       setFrozen(newFrozen);
       setCheck(newCheck);
       setScore(newScore);
       setRolls(3);
       setValidPick(false);
-      setNums([0, 0, 0, 0, 0]);
+      setNums([]);
+      setHasRolled(false);
       setIsGameCompleted(newisGameCompleted);
-      if (isGameCompleted) {
-        handleGameCompletion();
+      if (newisGameCompleted) {
+        handleGameCompletion(newScore["Current Score"]);
       }
     }
   };
@@ -94,56 +145,26 @@ const YahtzeeGame = () => {
     <>
       <div className="row row-block mrg-bt">
         <div className="num-box">
-          {nums.map((num, index) => {
-            return (
-              <div
-                key={index}
-                className="box font-big"
-                style={{
-                  backgroundColor: isFrozen[index] ? "#eb9898" : "white",
-                }}
-                onClick={() => handleButtonClick(index)}
-              >
-                {num}
-              </div>
-            );
-          })}
-          {/* <div
-            className="box font-big"
-            style={{ color: isFrozen[0] ? "#eb9898" : "white" }}
-            onClick={() => handleButtonClick(0)}
-          >
-            {nums[0]}
-          </div>
-
-          <div
-            className="box font-big"
-            style={{ color: isFrozen[1] ? "#eb9898" : "white" }}
-            onClick={() => handleButtonClick(1)}
-          >
-            {nums[1]}
-          </div>
-          <div
-            className="box font-big"
-            style={{ color: isFrozen[2] ? "#eb9898" : "white" }}
-            onClick={() => handleButtonClick(2)}
-          >
-            {nums[2]}
-          </div>
-          <div
-            className="box font-big"
-            style={{ color: isFrozen[3] ? "#eb9898" : "white" }}
-            onClick={() => handleButtonClick(3)}
-          >
-            {nums[3]}
-          </div>
-          <div
-            className="box font-big"
-            style={{ color: isFrozen[4] ? "#eb9898" : "white" }}
-            onClick={() => handleButtonClick(4)}
-          >
-            {nums[4]}
-          </div> */}
+          {hasRolled ? (
+            nums.map((num, index) => {
+              return (
+                <div
+                  key={index}
+                  className="box font-big"
+                  style={{
+                    backgroundColor: isFrozen[index] ? "#eb9898" : "white",
+                  }}
+                  onClick={() => handleButtonClick(index)}
+                >
+                  {num}
+                </div>
+              );
+            })
+          ) : (
+            <p style={{ textAlign: "center", width: "100%", padding: "20px" }}>
+              Click "Roll Dice" to start!
+            </p>
+          )}
         </div>
       </div>
 
@@ -151,6 +172,9 @@ const YahtzeeGame = () => {
         <div className="col-12">
           <button className="btn btn-secondary" onClick={rollDice}>
             Roll Dice {rolls}
+          </button>
+          <button className="btn btn-warning ms-2" onClick={handleReset}>
+            Reset Game
           </button>
         </div>
       </div>
